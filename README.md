@@ -1,5 +1,10 @@
 # Repo Pulse API
 
+[![CI](https://img.shields.io/github/actions/workflow/status/nurunnobejisan/repo-pulse-api/ci.yml?style=flat-square&logo=githubactions&logoColor=white)](https://github.com/nurunnobejisan/repo-pulse-api/actions)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square&logo=opensourceinitiative&logoColor=white)](LICENSE)
+[![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+
 A small, real **GitHub App integration**: it receives GitHub webhooks and serves a REST API that queries the GitHub API with short-lived **installation access tokens** — no personal access tokens, no long-lived credentials.
 
 ```
@@ -74,7 +79,9 @@ npm test            # vitest — JWT, webhook HMAC, token exchange, store, HTTP 
 npm run build       # emits dist/
 ```
 
-No runtime dependencies: Node ≥ 20 standard library only (`node:http`, `node:crypto`, global `fetch`).
+## Tech stack
+
+Node.js 20+ standard library only (`node:http`, `node:crypto`, global `fetch`) · TypeScript 5 · Vitest — zero runtime dependencies.
 
 ## Endpoints in code
 
@@ -82,6 +89,6 @@ No runtime dependencies: Node ≥ 20 standard library only (`node:http`, `node:c
 - [`src/github-client.ts`](src/github-client.ts) — pulse (repo metadata, open PRs, recent commits)
 - [`src/store.ts`](src/store.ts) — append-only JSONL event log
 
-## Licence
+## License
 
 MIT — see [LICENSE](LICENSE).
