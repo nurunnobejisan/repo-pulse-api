@@ -51,7 +51,8 @@ curl 'http://localhost:3000/api/pulse?owner=nurunnobejisan&repo=SEO-Studio'
    ```bash
    cp .env.example .env       # fill in GITHUB_APP_ID, GITHUB_INSTALLATION_ID, GITHUB_WEBHOOK_SECRET
    npm install
-   npm start                  # serves on http://localhost:3000
+   npm run build
+   node --env-file=.env dist/server.js   # serves on http://localhost:3000
    ```
 
 `GITHUB_INSTALLATION_ID` is visible in the App's "Install app" page URL (`.../installations/<id>`).
