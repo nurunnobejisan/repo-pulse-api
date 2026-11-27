@@ -1,0 +1,86 @@
+# Repo Pulse API
+
+A small, real **GitHub App integration**: it receives GitHub webhooks and serves a REST API that queries the GitHub API with short-lived **installation access tokens** — no personal access tokens, no long-lived credentials.
+
+```
+GitHub ──webhook (HMAC-signed)──▶ POST /webhooks ──▶ data/events.jsonl
+   ▲                                                          │
+   │ GitHub REST API                                          ▼
+   │                                              GET /api/events
+GET /api/pulse ──▶ App JWT (RS256) ──▶ installation token ──▶ repo pulse
+```
+
+## What you get
+
+| Route | Auth | Description |
+| --- | --- | --- |
+| `GET /health` | — | Liveness probe |
+| `POST /webhooks` | GitHub HMAC signature | Verifies `X-Hub-Signature-256`, appends the event to a JSONL log, returns `202` |
+| `GET /api/pulse?owner=&repo=` | Bearer key (optional) | Open PRs + recent commits for a repository, via the GitHub API |
+| `GET /api/events?limit=` | Bearer key (optional) | The most recent webhook events from the log |
+
+Example:
+
+```bash
+curl 'http://localhost:3000/api/pulse?owner=nurunnobejisan&repo=SEO-Studio'
+```
+
+```json
+{
+  "owner": "nurunnobejisan",
+  "repo": "SEO-Studio",
+  "defaultBranch": "main",
+  "openPullCount": 1,
+  "openPulls": [{ "number": 20, "title": "…", "author": "…", "updatedAt": "…", "draft": false }],
+  "recentCommits": [{ "sha": "…", "message": "…", "author": "…", "date": "…" }],
+  "fetchedAt": "2026-11-27T09:00:00.000Z"
+}
+```
+
+## GitHub App setup
+
+1. **Create the App**: GitHub → Settings → Developer settings → GitHub Apps → **New GitHub App**.
+   - **Webhook URL**: `POST https://<your-host>/webhooks` (or leave "Active" unchecked for local development and test with a signed curl request).
+   - **Webhook secret**: generate a random string — you'll put it in `.env` as `GITHUB_WEBHOOK_SECRET`.
+   - **Repository permissions** (read-only): *Contents*, *Metadata*, *Pull requests*.
+   - **Subscribe to events**: *Push*, *Pull requests*, *Issues*.
+2. **Generate a private key** on the App's page and save it as `.secrets/github-app.pem` (gitignored — `.env` and `.secrets/` are never committed).
+3. **Install the App** on the repositories you want to pulse.
+4. **Configure**:
+
+   ```bash
+   cp .env.example .env       # fill in GITHUB_APP_ID, GITHUB_INSTALLATION_ID, GITHUB_WEBHOOK_SECRET
+   npm install
+   npm start                  # serves on http://localhost:3000
+   ```
+
+`GITHUB_INSTALLATION_ID` is visible in the App's "Install app" page URL (`.../installations/<id>`).
+
+## Authentication model
+
+- The App proves its identity with a **10-minute RS256 JWT** (`iss` = App ID) signed by its private key — see [`src/jwt.ts`](src/jwt.ts).
+- That JWT is exchanged for an **installation access token** (cached in memory, refreshed 5 minutes before expiry) — [`src/installation.ts`](src/installation.ts).
+- Webhooks are authenticated with **HMAC SHA-256 over the raw body**, compared in constant time — [`src/webhook.ts`](src/webhook.ts). The body is never re-serialized before verification.
+- If `PULSE_API_KEY` is set, every `/api/*` route requires `Authorization: Bearer <key>`.
+
+Secrets live only in `.env` / `.secrets/` (both gitignored) and are never logged.
+
+## Development
+
+```bash
+npm run typecheck   # strict tsc over src/ and tests/
+npm test            # vitest — JWT, webhook HMAC, token exchange, store, HTTP routes
+npm run build       # emits dist/
+```
+
+No runtime dependencies: Node ≥ 20 standard library only (`node:http`, `node:crypto`, global `fetch`).
+
+## Endpoints in code
+
+- [`src/server.ts`](src/server.ts) — routing, auth, body limits
+- [`src/github-client.ts`](src/github-client.ts) — pulse (repo metadata, open PRs, recent commits)
+- [`src/store.ts`](src/store.ts) — append-only JSONL event log
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).

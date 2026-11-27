@@ -1,0 +1,11 @@
+# Secrets — never commit these
+.env
+.secrets/
+*.pem
+
+# Dependencies & build output
+node_modules/
+dist/
+
+# Runtime data
+data/
