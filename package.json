@@ -1,6 +1,6 @@
 {
   "name": "@nurunnobejisan/repo-pulse-api",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "GitHub App integration: webhook event log + repo pulse metrics via the GitHub API",
   "type": "module",
   "license": "MIT",
