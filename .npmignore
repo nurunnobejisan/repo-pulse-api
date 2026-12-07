@@ -1,0 +1,17 @@
+# Secrets — never bundle these
+.env*
+.secrets/
+.git*
+*.pem
+*.key
+*.crt
+
+# Runtime data & caches
+data/
+node_modules/
+package-lock.json
+
+# Test artifacts
+tests/
+*.test.*
+*.spec.*

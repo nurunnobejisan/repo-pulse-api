@@ -1,11 +1,25 @@
 {
-  "name": "repo-pulse-api",
+  "name": "@nurunnobejisan/repo-pulse-api",
   "version": "1.0.0",
   "description": "GitHub App integration: webhook event log + repo pulse metrics via the GitHub API",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=20"
+  },
+  "main": "dist/config.js",
+  "types": "dist/config.d.ts",
+  "files": [
+    "dist/",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nurunnobejisan/repo-pulse-api.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
