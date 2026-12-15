@@ -5,14 +5,18 @@
 [![Node](https://img.shields.io/badge/Node.js-20+-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
-A small, real **GitHub App integration**: it receives GitHub webhooks and serves a REST API that queries the GitHub API with short-lived **installation access tokens** — no personal access tokens, no long-lived credentials.
+A small, real **GitHub App integration**: it receives HMAC-verified GitHub webhooks and serves a REST API that queries the GitHub API with short-lived **installation access tokens** — no personal access tokens, no long-lived credentials. Built for GitHub App maintainers and developer-analytics dashboards that need auditable webhook ingestion and repo pulse metrics.
 
-```
-GitHub ──webhook (HMAC-signed)──▶ POST /webhooks ──▶ data/events.jsonl
-   ▲                                                          │
-   │ GitHub REST API                                          ▼
-   │                                              GET /api/events
-GET /api/pulse ──▶ App JWT (RS256) ──▶ installation token ──▶ repo pulse
+## Architecture & Data Flow
+
+```mermaid
+flowchart LR
+    GH["GitHub Webhook (X-Hub-Signature-256)"] -->|POST /webhooks| WH["webhook.ts (HMAC SHA-256)"]
+    WH -->|Append| LOG["store.ts (data/events.jsonl)"]
+    API["GET /api/events"] --> LOG
+    PULSE["GET /api/pulse?owner=&repo="] --> JWT["jwt.ts (10m RS256 App JWT)"]
+    JWT --> INST["installation.ts (Cached Token)"]
+    INST --> GHAPI["github-client.ts -> GitHub REST API"]
 ```
 
 ## What you get
@@ -23,6 +27,8 @@ GET /api/pulse ──▶ App JWT (RS256) ──▶ installation token ──▶ 
 | `POST /webhooks` | GitHub HMAC signature | Verifies `X-Hub-Signature-256`, appends the event to a JSONL log, returns `202` |
 | `GET /api/pulse?owner=&repo=` | Bearer key (optional) | Open PRs + recent commits for a repository, via the GitHub API |
 | `GET /api/events?limit=` | Bearer key (optional) | The most recent webhook events from the log |
+
+Full OpenAPI 3.1 specification: [`docs/openapi.yaml`](docs/openapi.yaml).
 
 Example:
 
@@ -74,21 +80,40 @@ Secrets live only in `.env` / `.secrets/` (both gitignored) and are never logged
 ## Development
 
 ```bash
-npm run typecheck   # strict tsc over src/ and tests/
+npm run lint        # strict tsc --noEmit over src/ and tests/
 npm test            # vitest — JWT, webhook HMAC, token exchange, store, HTTP routes
 npm run build       # emits dist/
+npm run dev         # build + run server with .env if present
 ```
 
-## Tech stack
+## Project Structure
 
-Node.js 20+ standard library only (`node:http`, `node:crypto`, global `fetch`) · TypeScript 5 · Vitest — zero runtime dependencies.
+```text
+repo-pulse-api/
+├── src/
+│   ├── config.ts          # Environment variable loading & defaults
+│   ├── github-client.ts   # GitHub REST API pulse fetcher (metadata, PRs, commits)
+│   ├── installation.ts    # Short-lived installation access token exchange & cache
+│   ├── jwt.ts             # RS256 GitHub App JWT signer
+│   ├── server.ts          # Node HTTP router, auth, and body size guards
+│   ├── store.ts           # Append-only JSONL webhook event store
+│   └── webhook.ts         # Constant-time HMAC SHA-256 verification & parser
+├── tests/                 # Vitest suite (29 tests across 6 files)
+├── docs/openapi.yaml      # OpenAPI 3.1 endpoint specification
+├── .env.example           # GitHub App & server env template
+└── tsconfig.json          # Strict TypeScript (NodeNext) configuration
+```
 
-## Endpoints in code
+## Ecosystem
 
-- [`src/server.ts`](src/server.ts) — routing, auth, body limits
-- [`src/github-client.ts`](src/github-client.ts) — pulse (repo metadata, open PRs, recent commits)
-- [`src/store.ts`](src/store.ts) — append-only JSONL event log
+Part of the [`nurunnobejisan`](https://github.com/nurunnobejisan/nurunnobejisan) open-source ecosystem:
 
-## License
+- [`SEO-Studio`](https://github.com/nurunnobejisan/SEO-Studio) — Universal SEO & GEO auditing web app and Chrome MV3 extension
+- [`lambda-afterwork`](https://github.com/nurunnobejisan/lambda-afterwork) — Post-response background execution & AST checker for AWS Lambda
+- [`BanglaTau`](https://github.com/nurunnobejisan/BanglaTau) — Executable tool-calling benchmark for Bangla and Banglish agents
+
+## Contributing & License
+
+Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) and open issues.
 
 MIT — see [LICENSE](LICENSE).

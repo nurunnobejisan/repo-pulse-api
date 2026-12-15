@@ -1,0 +1,89 @@
+openapi: 3.1.0
+info:
+  title: Repo Pulse API
+  version: 1.0.0
+  description: >
+    Receives HMAC-SHA256 verified GitHub webhooks and serves repository pulse
+    metrics via short-lived GitHub App installation access tokens.
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  service: { type: string }
+  /webhooks:
+    post:
+      summary: GitHub webhook receiver (HMAC SHA-256 verified)
+      parameters:
+        - name: X-Hub-Signature-256
+          in: header
+          required: true
+          schema: { type: string }
+        - name: X-GitHub-Event
+          in: header
+          required: false
+          schema: { type: string }
+        - name: X-GitHub-Delivery
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        "202":
+          description: Event accepted and appended to JSONL store
+        "401":
+          description: Missing or invalid HMAC signature
+  /api/pulse:
+    get:
+      summary: Fetch repository pulse metrics via installation token
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: owner
+          in: query
+          required: true
+          schema: { type: string }
+        - name: repo
+          in: query
+          required: true
+          schema: { type: string }
+        - name: installation
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Repository pulse payload (defaultBranch, openPulls, recentCommits)
+        "400":
+          description: Missing owner or repo query parameter
+        "401":
+          description: Invalid or missing bearer token when PULSE_API_KEY is set
+        "503":
+          description: GitHub App ID, installation ID, or private key not configured
+  /api/events:
+    get:
+      summary: Read recent webhook events from JSONL log
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, default: 50 }
+      responses:
+        "200":
+          description: Array of recorded webhook events
+        "401":
+          description: Invalid or missing bearer token when PULSE_API_KEY is set
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer

@@ -1,11 +1,19 @@
 # Secrets — never commit these
 .env
+.env.*
+!.env.example
 .secrets/
 *.pem
 
 # Dependencies & build output
 node_modules/
 dist/
+coverage/
+*.log
 
 # Runtime data
 data/
+
+# OS
+.DS_Store
+Thumbs.db
